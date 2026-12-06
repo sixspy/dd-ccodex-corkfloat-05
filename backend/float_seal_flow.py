@@ -17,6 +17,16 @@ def list_tanks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute("SELECT * FROM float_tanks ORDER BY tank_code").fetchall()]
 
 
+def list_runs(conn: sqlite3.Connection, blank_id: int | None = None) -> list[dict[str, Any]]:
+    if blank_id is not None:
+        rows = conn.execute(
+            "SELECT * FROM float_runs WHERE blank_id=? ORDER BY id DESC", (blank_id,)
+        ).fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM float_runs ORDER BY id DESC LIMIT 100").fetchall()
+    return [dict(r) for r in rows]
+
+
 def open_float_run(
     conn: sqlite3.Connection,
     *,

@@ -1,4 +1,10 @@
-"""生成前端静态资源（软木米色 + 青绿左右分栏）。"""
+"""生成前端静态资源（软木米色 + 青绿左右分栏）。
+
+注意：本脚本只重建它自己负责的骨架页（float_lane / aperture / stack_ship /
+handbook / app / index / api / css）。运行会覆盖同名文件，手工维护的页面
+（blank_desk、float_seal、level_check_desk、level_desk、steam_desk、
+ship_desk）不在生成范围内，避免误删。
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,9 +26,15 @@ def write_index() -> None:
 <body>
   <div id="app"></div>
   <script src="/static/js/api.js"></script>
-  <script src="/static/js/views/float_lane.js"></script>
+  <script src="/static/js/views/blank_desk.js"></script>
+  <script src="/static/js/views/float_seal.js"></script>
+  <script src="/static/js/views/level_check_desk.js"></script>
+  <script src="/static/js/views/level_desk.js"></script>
   <script src="/static/js/views/aperture_desk.js"></script>
-  <script src="/static/js/views/stack_ship.js"></script>
+  <script src="/static/js/views/steam_desk.js"></script>
+  <script src="/static/js/views/stack_desk.js"></script>
+  <script src="/static/js/views/float_lane.js"></script>
+  <script src="/static/js/views/ship_desk.js"></script>
   <script src="/static/js/views/handbook_panel.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
@@ -117,6 +129,47 @@ const CorkApi = {
   stubs() { return Promise.all([this.json('/api/stubs/density'), this.json('/api/stubs/optic')]); },
   handbook() { return this.json('/api/handbook'); },
   blankDetail(id) { return this.json(`/api/blanks/${id}`); },
+  levelGauges(tankId) {
+    const q = tankId ? `?tank_id=${tankId}` : '';
+    return this.json('/api/level/gauges' + q);
+  },
+  levelGaugeView(id) { return this.json(`/api/level/gauges/${id}/view`); },
+  levelReceipts(id) { return this.json(`/api/level/gauges/${id}/receipts`); },
+  levelConnect(body) { return this.json('/api/level/gauges/connect', { method: 'POST', body: JSON.stringify(body) }); },
+  levelDisconnect(body) { return this.json('/api/level/gauges/disconnect', { method: 'POST', body: JSON.stringify(body) }); },
+  levelChecks(gaugeId) {
+    const q = gaugeId ? `?gauge_id=${gaugeId}` : '';
+    return this.json('/api/level/checks' + q);
+  },
+  levelCheck(body) { return this.json('/api/level/checks', { method: 'POST', body: JSON.stringify(body) }); },
+  levelRuns(blankId) {
+    const q = blankId ? `?blank_id=${blankId}` : '';
+    return this.json('/api/float/runs' + q);
+  },
+  levelEye(body) { return this.json('/api/level/eye', { method: 'POST', body: JSON.stringify(body) }); },
+  levelPour(body) { return this.json('/api/level/formal/pour', { method: 'POST', body: JSON.stringify(body) }); },
+  levelFormals(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/formals' + q);
+  },
+  levelShadows(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/shadows' + q);
+  },
+  levelSeal(body) { return this.json('/api/level/seals', { method: 'POST', body: JSON.stringify(body) }); },
+  levelSeals(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/seals' + q);
+  },
+  levelRunState(runId) { return this.json(`/api/level/runs/${runId}`); },
+  levelStub(gaugeCode) {
+    const q = gaugeCode ? `?gauge_code=${gaugeCode}` : '';
+    return this.json('/api/stubs/level' + q);
+  },
+  levelProbe(gaugeCode) {
+    const q = gaugeCode ? `?gauge_code=${gaugeCode}` : '';
+    return this.json('/api/stubs/level/probe' + q, { method: 'POST' });
+  },
 };
 """
     (FE / "js" / "api.js").write_text(js.strip() + "\n", encoding="utf-8")
@@ -474,15 +527,12 @@ createApp({
 
 
 def main() -> None:
+    """只重建 index/css/api 基础设施；所有视图页均为手工维护，不在此列。"""
     write_index()
     write_css()
     write_api_js()
-    (FE / "js" / "views" / "float_lane.js").write_text(_view_float_lane().strip() + "\n", encoding="utf-8")
-    (FE / "js" / "views" / "aperture_desk.js").write_text(_view_aperture(), encoding="utf-8")
-    (FE / "js" / "views" / "stack_ship.js").write_text(_view_stack().strip() + "\n", encoding="utf-8")
-    (FE / "js" / "views" / "handbook_panel.js").write_text(_view_handbook().strip() + "\n", encoding="utf-8")
-    write_app_js()
-    print("frontend ok")
+    # 视图页均为手工维护（含液位联检页/液位页/浮选协同页），此处不再覆盖。
+    print("frontend infra ok（index/css/api 已重建；视图页未触碰）")
 
 
 if __name__ == "__main__":

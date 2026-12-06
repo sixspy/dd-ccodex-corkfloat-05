@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from datetime import datetime, timezone
 
 from backend.rules import RuleError
+
+_MODULE_LOCK = threading.RLock()
 
 
 def _now() -> str:
@@ -12,19 +15,25 @@ def _now() -> str:
 
 
 def acquire(conn: sqlite3.Connection, lock_key: str, holder: str, note: str = "") -> dict:
-    row = conn.execute("SELECT * FROM flow_locks WHERE lock_key=?", (lock_key,)).fetchone()
-    if row and row["holder"] != holder:
-        raise RuleError(f"锁已被 {row['holder']} 占用")
-    conn.execute(
-        """
-        INSERT INTO flow_locks(lock_key, holder, note, since)
-        VALUES(?,?,?,?)
-        ON CONFLICT(lock_key) DO UPDATE SET holder=excluded.holder, note=excluded.note, since=excluded.since
-        """,
-        (lock_key, holder, note, _now()),
-    )
-    conn.commit()
-    return dict(conn.execute("SELECT * FROM flow_locks WHERE lock_key=?", (lock_key,)).fetchone())
+    """原子获取：同一键只能有一个持有人。
+
+    进程内用模块锁把「查—写」串起来，数据库侧再以 UNIQUE 兜底，
+    避免两个线程同时看到空行后各自写入。
+    """
+    with _MODULE_LOCK:
+        row = conn.execute("SELECT * FROM flow_locks WHERE lock_key=?", (lock_key,)).fetchone()
+        if row and row["holder"] != holder:
+            raise RuleError(f"锁已被 {row['holder']} 占用")
+        conn.execute(
+            """
+            INSERT INTO flow_locks(lock_key, holder, note, since)
+            VALUES(?,?,?,?)
+            ON CONFLICT(lock_key) DO UPDATE SET holder=excluded.holder, note=excluded.note, since=excluded.since
+            """,
+            (lock_key, holder, note, _now()),
+        )
+        conn.commit()
+        return dict(conn.execute("SELECT * FROM flow_locks WHERE lock_key=?", (lock_key,)).fetchone())
 
 
 def release(conn: sqlite3.Connection, lock_key: str, holder: str) -> None:

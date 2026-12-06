@@ -72,6 +72,8 @@ createApp({
       <button class="nav-btn" :class="{active: tab==='dash'}" @click="setTab('dash')">总览</button>
       <button class="nav-btn" :class="{active: tab==='blank'}" @click="setTab('blank')">冲坯登记</button>
       <button class="nav-btn" :class="{active: tab==='float'}" @click="setTab('float')">浮选封存</button>
+      <button class="nav-btn" :class="{active: tab==='level_check'}" @click="setTab('level_check')">液位联检</button>
+      <button class="nav-btn" :class="{active: tab==='level'}" @click="setTab('level')">液位</button>
       <button class="nav-btn" :class="{active: tab==='aperture'}" @click="setTab('aperture')">孔径检选</button>
       <button class="nav-btn" :class="{active: tab==='steam'}" @click="setTab('steam')">蒸煮消毒</button>
       <button class="nav-btn" :class="{active: tab==='stack'}" @click="setTab('stack')">成品垛位</button>
@@ -86,11 +88,15 @@ createApp({
         <div class="stat"><span>已封存</span><strong>{{dash.float_sealed}}</strong></div>
         <div class="stat"><span>正式检选</span><strong>{{dash.formal_picks}}</strong></div>
         <div class="stat"><span>在垛粒</span><strong>{{dash.grains_in_yard}}</strong></div>
+        <div class="stat"><span>液位计已接通</span><strong>{{dash.gauges_wired}}</strong></div>
+        <div class="stat"><span>正式液位 / 待灌影子</span><strong>{{dash.level_formals}} / {{dash.level_shadows_open}}</strong></div>
         <p style="margin-top:.8rem;font-size:.88rem;line-height:1.55;color:#3d4f45">{{dash.blurb}}</p>
         <p style="margin-top:.5rem;font-size:.85rem;color:#5a6b60">主链：冲坯 → 浮选封存 → 孔径检选 → 蒸煮消毒 → 成品垛位 → 出库扣粒</p>
       </div>
       <ViewBlankDesk v-if="tab==='blank'" :can-write="canWrite" />
       <ViewFloatSeal v-if="tab==='float'" :can-write="canWrite" />
+      <ViewLevelCheckDesk v-if="tab==='level_check'" :can-write="canWrite" />
+      <ViewLevelDesk v-if="tab==='level'" :can-write="canWrite" />
       <ViewApertureDesk v-if="tab==='aperture'" :can-write="canWrite" />
       <ViewSteamDesk v-if="tab==='steam'" :can-write="canWrite" />
       <ViewStackDesk v-if="tab==='stack'" :can-write="canWrite" :dash="dash" />
@@ -102,6 +108,8 @@ createApp({
 })
   .component("ViewBlankDesk", ViewBlankDesk)
   .component("ViewFloatSeal", ViewFloatSeal)
+  .component("ViewLevelCheckDesk", ViewLevelCheckDesk)
+  .component("ViewLevelDesk", ViewLevelDesk)
   .component("ViewApertureDesk", ViewApertureDesk)
   .component("ViewSteamDesk", ViewSteamDesk)
   .component("ViewStackDesk", ViewStackDesk)

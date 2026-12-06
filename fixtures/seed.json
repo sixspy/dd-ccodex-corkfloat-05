@@ -8,6 +8,11 @@
     {"id": 2, "tank_code": "FT-B2", "medium": "氯化钠浮选液", "target_density": 260.0, "volume_l": 1500, "status": "待机", "note": "中重档"},
     {"id": 3, "tank_code": "FT-C3", "medium": "贫化液", "target_density": 300.0, "volume_l": 900, "status": "待机", "note": "重档"}
   ],
+  "level_gauges": [
+    {"id": 1, "gauge_code": "LV-A1", "tank_id": 1, "status": "未接通", "wired": 0, "last_receipt_at": "", "note": "旁线待接"},
+    {"id": 2, "gauge_code": "LV-B2", "tank_id": 2, "status": "未接通", "wired": 0, "last_receipt_at": "", "note": "线路未敷"},
+    {"id": 3, "gauge_code": "LV-C3", "tank_id": 3, "status": "未接通", "wired": 0, "last_receipt_at": "", "note": "开关未合"}
+  ],
   "cork_blanks": [
     {
       "id": 1,

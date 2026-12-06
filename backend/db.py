@@ -165,12 +165,90 @@ CREATE TABLE IF NOT EXISTS policy_audit (
   at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS level_gauges (
+  id INTEGER PRIMARY KEY,
+  gauge_code TEXT NOT NULL UNIQUE,
+  tank_id INTEGER NOT NULL REFERENCES float_tanks(id),
+  status TEXT NOT NULL DEFAULT '未接通',
+  wired INTEGER NOT NULL DEFAULT 0,
+  last_receipt_at TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS gauge_receipts (
+  id INTEGER PRIMARY KEY,
+  receipt_code TEXT NOT NULL UNIQUE,
+  gauge_id INTEGER NOT NULL REFERENCES level_gauges(id),
+  ticket_code TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  operator TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS level_joint_checks (
+  id INTEGER PRIMARY KEY,
+  check_code TEXT NOT NULL UNIQUE,
+  gauge_id INTEGER NOT NULL REFERENCES level_gauges(id),
+  run_id INTEGER,
+  verdict TEXT NOT NULL,
+  note TEXT DEFAULT '',
+  checked_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS level_shadows (
+  id INTEGER PRIMARY KEY,
+  shadow_code TEXT NOT NULL UNIQUE,
+  run_id INTEGER NOT NULL REFERENCES float_runs(id),
+  gauge_id INTEGER NOT NULL REFERENCES level_gauges(id),
+  value_mm REAL NOT NULL,
+  source TEXT NOT NULL DEFAULT '目测',
+  poured INTEGER NOT NULL DEFAULT 0,
+  recorded_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS level_formals (
+  id INTEGER PRIMARY KEY,
+  level_code TEXT NOT NULL UNIQUE,
+  run_id INTEGER NOT NULL UNIQUE REFERENCES float_runs(id),
+  gauge_id INTEGER NOT NULL REFERENCES level_gauges(id),
+  value_mm REAL NOT NULL,
+  receipt_id INTEGER NOT NULL REFERENCES gauge_receipts(id),
+  shadow_id INTEGER,
+  recorded_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS level_seals (
+  id INTEGER PRIMARY KEY,
+  seal_code TEXT NOT NULL UNIQUE,
+  run_id INTEGER NOT NULL UNIQUE REFERENCES float_runs(id),
+  formal_id INTEGER NOT NULL REFERENCES level_formals(id),
+  sealed INTEGER NOT NULL DEFAULT 0,
+  sealed_at TEXT DEFAULT '',
+  operator TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS level_stub_log (
+  id INTEGER PRIMARY KEY,
+  device_code TEXT NOT NULL,
+  gauge_code TEXT NOT NULL,
+  requested_at TEXT NOT NULL,
+  ok INTEGER NOT NULL DEFAULT 0,
+  message TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_blanks_status ON cork_blanks(status);
 CREATE INDEX IF NOT EXISTS idx_seals_blank ON float_seals(blank_id, sealed);
 CREATE INDEX IF NOT EXISTS idx_aperture_blank ON aperture_picks(blank_id, mode);
 CREATE INDEX IF NOT EXISTS idx_steam_blank ON steam_batches(blank_id, closed);
 CREATE INDEX IF NOT EXISTS idx_stacks_blank ON finish_stacks(blank_id);
 CREATE INDEX IF NOT EXISTS idx_ship_stack ON ship_orders(stack_id);
+CREATE INDEX IF NOT EXISTS idx_level_receipt_gauge ON gauge_receipts(gauge_id, issued_at);
+CREATE INDEX IF NOT EXISTS idx_level_check_gauge ON level_joint_checks(gauge_id, verdict);
+CREATE INDEX IF NOT EXISTS idx_level_shadow_run ON level_shadows(run_id, poured);
 """
 
 
@@ -218,6 +296,7 @@ def load_seed(conn: sqlite3.Connection, path: Path | None = None) -> None:
         _insert_users(conn, data.get("users", []))
     for key, table in (
         ("float_tanks", "float_tanks"),
+        ("level_gauges", "level_gauges"),
         ("cork_blanks", "cork_blanks"),
         ("float_runs", "float_runs"),
         ("float_seals", "float_seals"),

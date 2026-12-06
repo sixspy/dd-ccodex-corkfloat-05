@@ -24,6 +24,13 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
     open_float = conn.execute(
         "SELECT COUNT(*) AS c FROM float_runs WHERE status='浮选中'"
     ).fetchone()["c"]
+    gauges_wired = conn.execute(
+        "SELECT COUNT(*) AS c FROM level_gauges WHERE wired=1"
+    ).fetchone()["c"]
+    level_formals = conn.execute("SELECT COUNT(*) AS c FROM level_formals").fetchone()["c"]
+    level_shadows = conn.execute(
+        "SELECT COUNT(*) AS c FROM level_shadows WHERE poured=0"
+    ).fetchone()["c"]
     return {
         "blanks": blanks,
         "float_sealed": sealed,
@@ -31,6 +38,9 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
         "stacks": stacks,
         "grains_in_yard": grains_left,
         "open_float_runs": open_float,
+        "gauges_wired": gauges_wired,
+        "level_formals": level_formals,
+        "level_shadows_open": level_shadows,
         "stages": PROCESS_STAGES,
         "blurb": DOMAIN_BLURB.strip(),
     }

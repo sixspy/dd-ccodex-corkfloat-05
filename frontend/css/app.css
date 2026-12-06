@@ -64,3 +64,4 @@ table.data td { padding:.4rem .45rem;border-bottom:1px solid #eee3d0; }
 .tone-37 { border-left-color: hsl(261, 38%, 46%); }
 .tone-38 { border-left-color: hsl(264, 38%, 50%); }
 .tone-39 { border-left-color: hsl(267, 38%, 54%); }
+.form-row input, .form-row select { width:100%;padding:.45rem .5rem;border:1px solid #c9bda8;border-radius:6px;background:#fffdf8;font-size:.88rem; }

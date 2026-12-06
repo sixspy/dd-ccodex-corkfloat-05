@@ -46,4 +46,45 @@ const CorkApi = {
   stubs() { return Promise.all([this.json('/api/stubs/density'), this.json('/api/stubs/optic')]); },
   handbook() { return this.json('/api/handbook'); },
   blankDetail(id) { return this.json(`/api/blanks/${id}`); },
+  levelGauges(tankId) {
+    const q = tankId ? `?tank_id=${tankId}` : '';
+    return this.json('/api/level/gauges' + q);
+  },
+  levelGaugeView(id) { return this.json(`/api/level/gauges/${id}/view`); },
+  levelReceipts(id) { return this.json(`/api/level/gauges/${id}/receipts`); },
+  levelConnect(body) { return this.json('/api/level/gauges/connect', { method: 'POST', body: JSON.stringify(body) }); },
+  levelDisconnect(body) { return this.json('/api/level/gauges/disconnect', { method: 'POST', body: JSON.stringify(body) }); },
+  levelChecks(gaugeId) {
+    const q = gaugeId ? `?gauge_id=${gaugeId}` : '';
+    return this.json('/api/level/checks' + q);
+  },
+  levelCheck(body) { return this.json('/api/level/checks', { method: 'POST', body: JSON.stringify(body) }); },
+  levelRuns(blankId) {
+    const q = blankId ? `?blank_id=${blankId}` : '';
+    return this.json('/api/float/runs' + q);
+  },
+  levelEye(body) { return this.json('/api/level/eye', { method: 'POST', body: JSON.stringify(body) }); },
+  levelPour(body) { return this.json('/api/level/formal/pour', { method: 'POST', body: JSON.stringify(body) }); },
+  levelFormals(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/formals' + q);
+  },
+  levelShadows(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/shadows' + q);
+  },
+  levelSeal(body) { return this.json('/api/level/seals', { method: 'POST', body: JSON.stringify(body) }); },
+  levelSeals(runId) {
+    const q = runId ? `?run_id=${runId}` : '';
+    return this.json('/api/level/seals' + q);
+  },
+  levelRunState(runId) { return this.json(`/api/level/runs/${runId}`); },
+  levelStub(gaugeCode) {
+    const q = gaugeCode ? `?gauge_code=${gaugeCode}` : '';
+    return this.json('/api/stubs/level' + q);
+  },
+  levelProbe(gaugeCode) {
+    const q = gaugeCode ? `?gauge_code=${gaugeCode}` : '';
+    return this.json('/api/stubs/level/probe' + q, { method: 'POST' });
+  },
 };

@@ -5,6 +5,7 @@ const ViewFloatLane = {
       blanks: [],
       tanks: [],
       seals: [],
+      runs: [],
       err: '',
       msg: '',
       reg: { batch_code: '', forest_lot: '', grain_count: 1200, nominal_mm: 24, note: '' },
@@ -16,10 +17,16 @@ const ViewFloatLane = {
   methods: {
     async reload() {
       try {
-        const [b, t, s] = await Promise.all([CorkApi.blanks(), CorkApi.tanks(), CorkApi.seals ? CorkApi.json('/api/float/seals') : { items: [] }]);
+        const [b, t, s, r] = await Promise.all([
+          CorkApi.blanks(),
+          CorkApi.tanks(),
+          CorkApi.seals ? CorkApi.json('/api/float/seals') : { items: [] },
+          CorkApi.levelRuns ? CorkApi.levelRuns() : { items: [] },
+        ]);
         this.blanks = b.items;
         this.tanks = t.items;
         this.seals = s.items || [];
+        this.runs = (r.items || []).filter((x) => x.status !== '已封存' || true);
         this.err = '';
       } catch (e) { this.err = e.message; }
     },
@@ -89,6 +96,14 @@ const ViewFloatLane = {
       <table class="data"><thead><tr><th>批次</th><th>粒数</th><th>封存</th><th>状态</th></tr></thead>
       <tbody><tr v-for="b in blanks" :key="b.id"><td>{{b.batch_code}}</td><td>{{b.grain_count}}</td>
       <td>{{b.float_sealed?'是':'否'}}</td><td>{{b.status}}</td></tr></tbody></table>
+    </motion_table>
+    <motion_table v-if="runs.length" class='panel'>
+      <h2>浮选协同 · 液位状态</h2>
+      <p style="font-size:.85rem;color:#5a6b60;margin-bottom:.5rem">液位计未通时正式液位保持空白；目测只进影子袋（见液位页）。</p>
+      <table class="data"><thead><tr><th>运行</th><th>冲坯</th><th>槽</th><th>状态</th><th>正式液位</th></tr></thead>
+      <tbody><tr v-for="r in runs" :key="r.id"><td>{{r.run_code}}</td><td>{{r.blank_id}}</td><td>{{r.tank_id}}</td>
+      <td><span class="badge">{{r.status}}</span></td>
+      <td>{{ r.status === '已封存' ? '见封存单' : '空白（待接通）' }}</td></tr></tbody></table>
     </motion_table>
     <motion_table v-if="seals.length" class='panel'>
       <h2>封存单</h2>

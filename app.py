@@ -17,6 +17,10 @@ from backend import (
     density_stub,
     float_seal_flow,
     identity,
+    level_check_svc,
+    level_gauge_svc,
+    level_seal_svc,
+    level_stub,
     mutex,
     optic_stub,
     reports_svc,
@@ -188,6 +192,16 @@ def api_blank_detail(
 def api_tanks(authorization: str | None = Header(None), x_token: str | None = Header(None)):
     _user(authorization, x_token)
     return {"ok": True, "items": float_seal_flow.list_tanks(conn())}
+
+
+@app.get("/api/float/runs")
+def api_float_runs(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    blank_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": float_seal_flow.list_runs(conn(), blank_id)}
 
 
 class FloatOpen(BaseModel):
@@ -467,6 +481,246 @@ def api_lock_release(
 ):
     u = _user(authorization, x_token, write=True)
     mutex.release(conn(), body.lock_key, u["username"])
+    return {"ok": True}
+
+
+@app.get("/api/level/gauges")
+def api_level_gauges(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    tank_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_gauge_svc.list_gauges(conn(), tank_id)}
+
+
+class GaugeConnect(BaseModel):
+    gauge_id: int
+    receipt_code: str
+    ticket_code: str
+    note: str = ""
+
+
+@app.post("/api/level/gauges/connect")
+def api_level_connect(
+    body: GaugeConnect,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = level_gauge_svc.connect_gauge(
+        conn(),
+        gauge_id=body.gauge_id,
+        receipt_code=body.receipt_code,
+        ticket_code=body.ticket_code,
+        operator=u["username"],
+        note=body.note,
+    )
+    return {"ok": True, "item": item}
+
+
+class GaugeDisconnect(BaseModel):
+    gauge_id: int
+    reason: str = ""
+
+
+@app.post("/api/level/gauges/disconnect")
+def api_level_disconnect(
+    body: GaugeDisconnect,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    level_gauge_svc.disconnect_gauge(conn(), body.gauge_id, u["username"], body.reason)
+    return {"ok": True}
+
+
+@app.get("/api/level/gauges/{gauge_id}/receipts")
+def api_level_receipts(
+    gauge_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_gauge_svc.list_receipts(conn(), gauge_id)}
+
+
+@app.get("/api/level/gauges/{gauge_id}/view")
+def api_level_view(
+    gauge_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "data": level_check_svc.gauge_view(conn(), gauge_id)}
+
+
+class LevelCheckBody(BaseModel):
+    check_code: str
+    gauge_id: int
+    run_id: int | None = None
+    verdict: str
+    note: str = ""
+
+
+@app.post("/api/level/checks")
+def api_level_check(
+    body: LevelCheckBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = level_check_svc.run_check(
+        conn(),
+        check_code=body.check_code,
+        gauge_id=body.gauge_id,
+        run_id=body.run_id,
+        verdict=body.verdict,
+        operator=u["username"],
+        note=body.note,
+    )
+    return {"ok": True, "item": item}
+
+
+@app.get("/api/level/checks")
+def api_level_checks(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    gauge_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_check_svc.list_checks(conn(), gauge_id)}
+
+
+class EyeMeasureBody(BaseModel):
+    shadow_code: str
+    run_id: int
+    gauge_id: int
+    value_mm: float
+    note: str = ""
+
+
+@app.post("/api/level/eye")
+def api_level_eye(
+    body: EyeMeasureBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = level_seal_svc.record_eye_measure(
+        conn(),
+        shadow_code=body.shadow_code,
+        run_id=body.run_id,
+        gauge_id=body.gauge_id,
+        value_mm=body.value_mm,
+        operator=u["username"],
+        note=body.note,
+    )
+    return {"ok": True, "item": item}
+
+
+class PourBody(BaseModel):
+    level_code: str
+    run_id: int
+    gauge_id: int
+    check_code: str
+
+
+@app.post("/api/level/formal/pour")
+def api_level_pour(
+    body: PourBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = level_seal_svc.pour_formal(
+        conn(),
+        level_code=body.level_code,
+        run_id=body.run_id,
+        gauge_id=body.gauge_id,
+        check_code=body.check_code,
+        operator=u["username"],
+    )
+    return {"ok": True, "item": item}
+
+
+@app.get("/api/level/formals")
+def api_level_formals(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    run_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_seal_svc.list_formals(conn(), run_id)}
+
+
+@app.get("/api/level/shadows")
+def api_level_shadows(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    run_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_seal_svc.list_shadows(conn(), run_id)}
+
+
+class LevelSealBody(BaseModel):
+    seal_code: str
+    run_id: int
+    note: str = ""
+
+
+@app.post("/api/level/seals")
+def api_level_seal(
+    body: LevelSealBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = level_seal_svc.seal_level(
+        conn(), seal_code=body.seal_code, run_id=body.run_id, operator=u["username"], note=body.note
+    )
+    return {"ok": True, "item": item}
+
+
+@app.get("/api/level/seals")
+def api_level_seals(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    run_id: int | None = None,
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": level_seal_svc.list_seals(conn(), run_id)}
+
+
+@app.get("/api/level/runs/{run_id}")
+def api_level_run_state(
+    run_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "data": level_seal_svc.run_level_state(conn(), run_id)}
+
+
+@app.get("/api/stubs/level")
+def api_stub_level(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    gauge_code: str = "",
+):
+    _user(authorization, x_token)
+    return {"ok": True, "data": level_stub.stub_status(conn(), gauge_code)}
+
+
+@app.post("/api/stubs/level/probe")
+def api_stub_level_probe(
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+    gauge_code: str = "",
+):
+    _user(authorization, x_token, write=True)
+    level_stub.probe_live(conn(), gauge_code)
     return {"ok": True}
 
 
